@@ -44,6 +44,12 @@ exports.handler = async (event) => {
     return json(200, { ok: true, status: result.status, sent: false });
   }
 
+  // Sin token de la API de Conversiones: la venta se mide solo con el píxel en la página de gracias.
+  if (!process.env.META_PIXEL_ID || !process.env.META_CAPI_TOKEN) {
+    console.log("mp-webhook: pago aprobado, API de Conversiones sin configurar", purchaseEventId(result.paymentId));
+    return json(200, { ok: true, sent: false, reason: "capi_not_configured" });
+  }
+
   try {
     await sendCapiPurchase(result);
     console.log("mp-webhook: Purchase enviado a Meta", purchaseEventId(result.paymentId), result.amount, result.currency);
