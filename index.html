@@ -370,6 +370,8 @@ if(CONFIG.calendlyBookingUrl){booking.href=CONFIG.calendlyBookingUrl;booking.tar
 <!-- Checkout Pro en modo de prueba: los botones originales inician la preferencia segura en Netlify -->
 <script>
 (function(){
+  function cookie(name){const m=document.cookie.match(new RegExp('(?:^|; )'+name+'=([^;]*)'));return m?decodeURIComponent(m[1]):'';}
+  function fbc(){const c=cookie('_fbc');if(c)return c;const id=new URLSearchParams(location.search).get('fbclid');return id?'fb.1.'+Date.now()+'.'+id:'';}
   const products=[
     {id:'manualBuy',product_id:'manual',label:'Pagar con Mercado Pago',value:25000,name:'Manual del Mentor'},
     {id:'consultBuy',product_id:'consultoria',label:'Pagar con Mercado Pago',value:250000,name:'Consultoría individual'}
@@ -392,13 +394,13 @@ if(CONFIG.calendlyBookingUrl){booking.href=CONFIG.calendlyBookingUrl;booking.tar
         const response=await fetch('/.netlify/functions/create-preference',{
           method:'POST',
           headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({product_id:item.product_id})
+          body:JSON.stringify({product_id:item.product_id,fbp:cookie('_fbp'),fbc:fbc(),source_url:location.origin+location.pathname})
         });
         const data=await response.json();
         if(!response.ok||!data.checkout_url)throw new Error(data.error||'No se pudo iniciar el pago de prueba.');
         const checkout=new URL(data.checkout_url);
-        if(checkout.protocol!=='https:'||!['sandbox.mercadopago.com.ar','sandbox.mercadopago.com'].includes(checkout.hostname.toLowerCase())){
-          throw new Error('El enlace no pertenece al checkout de prueba autorizado.');
+        if(checkout.protocol!=='https:'||!['sandbox.mercadopago.com.ar','sandbox.mercadopago.com','www.mercadopago.com.ar','mercadopago.com.ar'].includes(checkout.hostname.toLowerCase())){
+          throw new Error('El enlace no pertenece al checkout autorizado de Mercado Pago.');
         }
         location.assign(checkout.href);
       }catch(error){

@@ -10,7 +10,7 @@
     main{width:min(620px,100%);padding:36px;border:1px solid #51451f;background:#191919}
     h1{font-size:clamp(2rem,7vw,3.5rem);line-height:1;margin:0 0 18px;color:#f2b400}
     p{line-height:1.6;color:#dedbd3}.muted{color:#b5b1a8;font-size:.92rem}
-    a{display:inline-block;margin-top:16px;padding:12px 18px;background:#f2b400;color:#111;text-decoration:none;font-weight:bold}
+    a{display:inline-block;margin:16px 8px 0 0;padding:12px 18px;background:#f2b400;color:#111;text-decoration:none;font-weight:bold}
   </style>
   <script>
     !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
@@ -22,6 +22,7 @@
     <h1 id="heading">Estamos comprobando tu pago</h1>
     <p id="message">Consultamos el estado directamente con Mercado Pago. No cierres esta página todavía.</p>
     <p id="detail" class="muted" aria-live="polite">Esto puede demorar unos segundos.</p>
+    <a href="#" id="whatsapp" target="_blank" rel="noopener noreferrer" hidden>Enviar comprobante por WhatsApp</a>
     <a href="/" id="home" hidden>Volver al sitio</a>
   </main>
   <script>
@@ -32,7 +33,12 @@
     const message=document.getElementById('message');
     const detail=document.getElementById('detail');
     const home=document.getElementById('home');
+    const whatsapp=document.getElementById('whatsapp');
     home.hidden=false;
+    const WA_TEXT={
+      manual:'Hola Braian, ya realicé el pago del Manual del Mentor. Te envío el comprobante.',
+      consultoria:'Hola Braian, ya realicé el pago de la Consultoría Segundo Escalón por $250.000. Te envío el comprobante.'
+    };
 
     if(!paymentId){
       heading.textContent='No encontramos un pago para verificar';
@@ -49,11 +55,22 @@
           heading.textContent='¡Pago aprobado!';
           message.textContent='Mercado Pago confirmó tu pago. Gracias por confiar en Braian Muñoz.';
           detail.textContent='Producto: '+(result.product==='manual'?'Manual del Mentor':'Consultoría individual')+'.';
-          const key='mdmpx_purchase_'+paymentId;
-          if(!localStorage.getItem(key)){
-            fbq('track','Purchase',{value:result.amount,currency:result.currency},{eventID:'mp_'+paymentId});
-            localStorage.setItem(key,'1');
+          if(WA_TEXT[result.product]){
+            whatsapp.href='https://wa.me/5491122542626?text='+encodeURIComponent(WA_TEXT[result.product]+' (Operación N.º '+result.payment_id+')');
+            whatsapp.hidden=false;
           }
+          // Una venta, un evento: el mismo eventID que manda el servidor (mp-NÚMERO), y no se repite al recargar.
+          const eventId='mp-'+result.payment_id;
+          const key='mdmpx_purchase_'+eventId;
+          try{
+            if(!localStorage.getItem(key)&&typeof fbq==='function'){
+              fbq('track','Purchase',{
+                value:result.amount,currency:result.currency,
+                content_name:result.product_name,content_ids:[result.product],content_type:'product'
+              },{eventID:eventId});
+              localStorage.setItem(key,'1');
+            }
+          }catch(e){}
           return;
         }
         if(result.status==='rejected'||result.status==='cancelled'){
